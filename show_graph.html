@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图生成显示测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            padding: 20px;
+        }
+        
+        .left-panel {
+            flex: 1;
+            min-width: 300px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-right: 20px;
+        }
+        
+        .right-panel {
+            flex: 2;
+            min-width: 500px;
+        }
+        
+        .control-group {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .control-group h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .control-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .control-row label {
+            width: 150px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .control-row input[type="number"] {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .control-row input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 600px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        #graph-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .canvas-overlay {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stats-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat-item {
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #667eea;
+            margin: 5px 0;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f4fd;
+            border-radius: 8px;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .instructions h4 {
+            color: #2196f3;
+            margin-bottom: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 5px;
+            line-height: 1.5;
+        }
+        
+        .loading {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .left-panel {
+                margin-right: 0;
+                margin-bottom: 20px;
+            }
+            
+            .canvas-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>图生成显示测试</h1>
+            <p>生成随机图并在画布上可视化显示 - 专注于图结构展示</p>
+        </div>
+        
+        <div class="content">
+            <div class="left-panel">
+                <div class="control-group">
+                    <h3>图生成参数</h3>
+                    
+                    <div class="control-row">
+                        <label for="vertex-count">顶点数量:</label>
+                        <input type="number" id="vertex-count" value="1000" min="10" max="20000">
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="max-edges">最大边数:</label>
+                        <input type="number" id="max-edges" value="3" min="1" max="10">
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="canvas-width">画布宽度:</label>
+                        <input type="number" id="canvas-width" value="800" min="400" max="2000">
+                    </div>
+                    
+                    <div class="control-row">
+                        <label for="canvas-height">画布高度:</label>
+                        <input type="number" id="canvas-height" value="600" min="300" max="1500">
+                    </div>
+                    
+                    <div class="button-group">
+                        <button class="btn btn-primary" onclick="generateAndDisplayGraph()">生成并显示图</button>
+                        <button class="btn btn-secondary" onclick="clearCanvas()">清空画布</button>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <h3>显示控制</h3>
+                    
+                    <div class="button-group">
+                        <button class="btn btn-secondary" onclick="zoomIn()">放大 (+)</button>
+                        <button class="btn btn-secondary" onclick="zoomOut()">缩小 (-)</button>
+                        <button class="btn btn-secondary" onclick="resetView()">重置视图</button>
+                    </div>
+                    
+                    <div class="button-group" style="margin-top: 10px;">
+                        <button class="btn btn-success" onclick="generateLargeGraph()">生成大图 (10000顶点)</button>
+                    </div>
+                </div>
+                
+                <div class="stats-panel">
+                    <h3>图统计信息</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">顶点数量</div>
+                            <div class="stat-value" id="vertex-count-display">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">边数量</div>
+                            <div class="stat-value" id="edge-count-display">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">连通性</div>
+                            <div class="stat-value" id="connectivity-display">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">生成时间</div>
+                            <div class="stat-value" id="generation-time">0ms</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <h4>使用说明</h4>
+                    <ul>
+                        <li><strong>鼠标滚轮</strong>: 缩放画布</li>
+                        <li><strong>鼠标拖动</strong>: 平移画布</li>
+                        <li><strong>点击顶点</strong>: 查看顶点信息</li>
+                        <li><strong>生成大图</strong>: 测试10000个顶点的性能</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="right-panel">
+                <div class="canvas-container">
+                    <canvas id="graph-canvas"></canvas>
+                    <div class="canvas-overlay">
+                        缩放: <span id="zoom-level">1.00x</span> | 
+                        平移: (<span id="pan-x">0</span>, <span id="pan-y">0</span>)
+                    </div>
+                    <div class="loading" id="loading-indicator">
+                        <div class="spinner"></div>
+                        <div>正在生成图...</div>
+                    </div>
+                </div>
+                
+                <div class="stats-panel" style="margin-top: 20px;">
+                    <h3>顶点信息</h3>
+                    <div id="vertex-info">
+                        <p style="color: #6c757d; text-align: center; padding: 20px;">
+                            点击画布上的顶点查看详细信息
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let graph = null;
+        let canvas = null;
+        let ctx = null;
+        let zoom = 1.0;
+        let panX = 0;
+        let panY = 0;
+        let isDragging = false;
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+        let selectedVertex = null;
+        
+        // 页面加载完成后初始化
+        window.addEventListener('load', function() {
+            canvas = document.getElementById('graph-canvas');
+            ctx = canvas.getContext('2d');
+            
+            // 设置画布尺寸
+            updateCanvasSize();
+            
+            // 添加事件监听器
+            setupEventListeners();
+            
+            // 初始生成图
+            setTimeout(() => {
+                generateAndDisplayGraph();
+            }, 500);
+        });
+        
+        // 更新画布尺寸
+        function updateCanvasSize() {
+            const width = parseInt(document.getElementById('canvas-width').value);
+            const height = parseInt(document.getElementById('canvas-height').value);
+            
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            
+            drawGrid();
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 鼠标滚轮缩放
+            canvas.addEventListener('wheel', function(e) {
+                e.preventDefault();
+                
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                
+                const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+                const newZoom = Math.max(0.1, Math.min(5, zoom * zoomFactor));
+                
+                // 调整平移以保持鼠标位置不变
+                panX = mouseX - (mouseX - panX) * (newZoom / zoom);
+                panY = mouseY - (mouseY - panY) * (newZoom / zoom);
+                
+                zoom = newZoom;
+                updateCanvasOverlay();
+                drawGraph();
+            });
+            
+            // 鼠标拖动平移
+            canvas.addEventListener('mousedown', function(e) {
+                isDragging = true;
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+                canvas.style.cursor = 'grabbing';
+            });
+            
+            canvas.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+                
+                const deltaX = e.clientX - lastMouseX;
+                const deltaY = e.clientY - lastMouseY;
+                
+                panX += deltaX;
+                panY += deltaY;
+                
+                lastMouseX = e.clientX;
+                lastMouseY = e.clientY;
+                
+                updateCanvasOverlay();
+                drawGraph();
+            });
+            
+            canvas.addEventListener('mouseup', function() {
+                isDragging = false;
+                canvas.style.cursor = 'default';
+            });
+            
+            canvas.addEventListener('mouseleave', function() {
+                isDragging = false;
+                canvas.style.cursor = 'default';
+            });
+            
+            // 点击选择顶点
+            canvas.addEventListener('click', function(e) {
+                if (!graph) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                
+                // 转换为图坐标
+                const graphX = (mouseX - panX) / zoom;
+                const graphY = (mouseY - panY) / zoom;
+                
+                // 查找最近的顶点
+                const vertices = graph.getAllVertices();
+                let closestVertex = null;
+                let minDistance = Infinity;
+                
+                for (const vertex of vertices) {
+                    const dx = vertex.x - graphX;
+                    const dy = vertex.y - graphY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // 考虑缩放后的显示半径
+                    const displayRadius = 5 / zoom;
+                    
+                    if (distance < displayRadius && distance < minDistance) {
+                        minDistance = distance;
+                        closestVertex = vertex;
+                    }
+                }
+                
+                if (closestVertex) {
+                    selectedVertex = closestVertex;
+                    showVertexInfo(closestVertex);
+                    drawGraph(); // 重新绘制以高亮选中的顶点
+                }
+            });
+            
+            // 输入框变化时更新画布尺寸
+            document.getElementById('canvas-width').addEventListener('change', updateCanvasSize);
+            document.getElementById('canvas-height').addEventListener('change', updateCanvasSize);
+        }
+        
+        // 生成并显示图
+        async function generateAndDisplayGraph() {
+            showLoading(true);
+            
+            try {
+                const startTime = performance.now();
+                
+                // 加载graph.js（带缓存破坏）
+                await loadScript('graph.js?v=' + Date.now());
+                
+                // 获取参数
+                const vertexCount = parseInt(document.getElementById('vertex-count').value);
+                const maxEdges = parseInt(document.getElementById('max-edges').value);
+                
+                // 创建图并生成
+                graph = new Graph();
+                graph.generateRandomGraph(vertexCount, maxEdges);
+                
+                // 构建KD树用于快速搜索
+                graph.buildKD

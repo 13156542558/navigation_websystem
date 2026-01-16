@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车载导航系统 - 完整实现</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <div class="nav">
+        <div class="logo">
+            <i class="fas fa-car"></i> 车载导航系统
+        </div>
+        <div class="system-name">智能路径规划与车流模拟</div>
+        <div class="space"></div>
+        <a href="#" class="active"><i class="fas fa-home"></i> 主页</a>
+        <a href="#map-section"><i class="fas fa-map"></i> 地图</a>
+        <a href="#route-section"><i class="fas fa-route"></i> 路径规划</a>
+        <a href="#traffic-section"><i class="fas fa-traffic-light"></i> 车流模拟</a>
+        <a href="#settings-section"><i class="fas fa-cog"></i> 设置</a>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 左侧控制面板 -->
+        <div class="left-panel">
+            <!-- 系统状态 -->
+            <div class="card">
+                <h3><i class="fas fa-info-circle"></i> 系统状态</h3>
+                <div class="status-item">
+                    <span class="status-label">总顶点数:</span>
+                    <span class="status-value" id="total-vertices">10,000</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">总边数:</span>
+                    <span class="status-value" id="total-edges">计算中...</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">连通性:</span>
+                    <span class="status-value" id="connectivity">已连通</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">模拟时间:</span>
+                    <span class="status-value" id="simulation-time">00:00:00</span>
+                </div>
+                <button class="btn btn-small" id="toggle-simulation">
+                    <i class="fas fa-play"></i> 开始模拟
+                </button>
+            </div>
+
+            <!-- 地图显示控制 -->
+            <div class="card" id="map-section">
+                <h3><i class="fas fa-map"></i> 地图显示控制</h3>
+                <div class="input-group">
+                    <label for="zoom-level">缩放级别</label>
+                    <input type="range" id="zoom-level" min="1" max="10" value="5">
+                    <span class="range-value" id="zoom-value">5x</span>
+                </div>
+                <div class="input-group">
+                    <label for="display-density">显示密度</label>
+                    <select id="display-density">
+                        <option value="high">高密度 (显示所有点)</option>
+                        <option value="medium" selected>中密度 (单元代表点)</option>
+                        <option value="low">低密度 (仅路径)</option>
+                    </select>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="show-vertices" checked>
+                    <label for="show-vertices">显示顶点</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="show-edges" checked>
+                    <label for="show-edges">显示边</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="show-traffic" checked>
+                    <label for="show-traffic">显示车流</label>
+                </div>
+            </div>
+
+            <!-- 最近点查找 -->
+            <div class="card">
+                <h3><i class="fas fa-search-location"></i> 查找最近100个点</h3>
+                <div class="input-group">
+                    <label for="search-x">X坐标 (0-32767)</label>
+                    <input type="number" id="search-x" min="0" max="32767" placeholder="输入X坐标">
+                </div>
+                <div class="input-group">
+                    <label for="search-y">Y坐标 (0-32767)</label>
+                    <input type="number" id="search-y" min="0" max="32767" placeholder="输入Y坐标">
+                </div>
+                <button class="btn" id="find-nearby">
+                    <i class="fas fa-bullseye"></i> 查找最近点
+                </button>
+                <div class="result-box">
+                    <div class="result-title">查找结果</div>
+                    <div class="result-list" id="nearby-results">
+                        <div class="empty-result">输入坐标后点击查找</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中间地图区域 -->
+        <div class="center-panel">
+            <!-- 地图容器 -->
+            <div class="map-container">
+                <div class="map-controls">
+                    <button class="map-btn" id="zoom-in"><i class="fas fa-search-plus"></i></button>
+                    <button class="map-btn" id="zoom-out"><i class="fas fa-search-minus"></i></button>
+                    <button class="map-btn" id="reset-view"><i class="fas fa-sync-alt"></i></button>
+                    <button class="map-btn" id="fullscreen"><i class="fas fa-expand"></i></button>
+                </div>
+                <canvas id="navigation-canvas"></canvas>
+                <div class="map-coordinates">
+                    坐标: <span id="map-coords">(0, 0)</span> | 缩放: <span id="map-zoom">1x</span>
+                </div>
+            </div>
+
+            <!-- 路径规划 -->
+            <div class="card" id="route-section">
+                <h3><i class="fas fa-route"></i> 路径规划</h3>
+                <div class="route-inputs">
+                    <div class="input-group">
+                        <label for="start-point">起点 (点编号)</label>
+                        <input type="number" id="start-point" min="1" max="10000" placeholder="起点编号">
+                    </div>
+                    <div class="input-group">
+                        <label for="end-point">终点 (点编号)</label>
+                        <input type="number" id="end-point" min="1" max="10000" placeholder="终点编号">
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn" id="calculate-distance">
+                        <i class="fas fa-ruler"></i> 距离最短路径
+                    </button>
+                    <button class="btn btn-secondary" id="calculate-time">
+                        <i class="fas fa-clock"></i> 时间最短路径
+                    </button>
+                </div>
+                <div class="route-results">
+                    <div class="result-item">
+                        <span class="result-label">路径距离:</span>
+                        <span class="result-value" id="route-distance">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">预计时间:</span>
+                        <span class="result-value" id="route-time">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">经过点数:</span>
+                        <span class="result-value" id="route-points">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧信息面板 -->
+        <div class="right-panel">
+            <!-- 车流模拟控制 -->
+            <div class="card" id="traffic-section">
+                <h3><i class="fas fa-traffic-light"></i> 车流模拟控制</h3>
+                <div class="input-group">
+                    <label for="traffic-intensity">车流强度</label>
+                    <input type="range" id="traffic-intensity" min="1" max="10" value="5">
+                    <span class="range-value" id="traffic-value">中等</span>
+                </div>
+                <div class="btn-group">
+                    <button class="btn" id="peak-traffic">
+                        <i class="fas fa-chart-line"></i> 高峰模式
+                    </button>
+                    <button class="btn" id="normal-traffic">
+                        <i class="fas fa-chart-bar"></i> 正常模式
+                    </button>
+                    <button class="btn" id="low-traffic">
+                        <i class="fas fa-chart-area"></i> 低峰模式
+                    </button>
+                </div>
+                <div class="traffic-stats">
+                    <div class="stat-item">
+                        <div class="stat-label">平均流量比</div>
+                        <div class="stat-value" id="avg-traffic-ratio">0.75</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">拥堵路段</div>
+                        <div class="stat-value" id="congested-roads">12</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">畅通路段</div>
+                        <div class="stat-value" id="clear-roads">8,542</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 道路状况图例 -->
+            <div class="card">
+                <h3><i class="fas fa-palette"></i> 道路状况图例</h3>
+                <div class="traffic-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #007f00;"></div>
+                        <div class="legend-label">畅通 (<50%)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #00ff00;"></div>
+                        <div class="legend-label">正常 (50%-80%)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ffff00;"></div>
+                        <div class="legend-label">繁忙 (80%-100%)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #ff0000;"></div>
+                        <div class="legend-label">拥堵 (100%-150%)</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: #aa0000;"></div>
+                        <div class="legend-label">严重拥堵 (>150%)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 路径详情 -->
+            <div class="card">
+                <h3><i class="fas fa-list-ol"></i> 路径详情</h3>
+                <div class="path-details">
+                    <div class="path-header">
+                        <span>点编号</span>
+                        <span>坐标</span>
+                        <span>距离</span>
+                    </div>
+                    <div class="path-list" id="path-details-list">
+                        <div class="path-item empty">
+                            暂无路径数据
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 附近服务设施 -->
+            <div class="card">
+                <h3><i class="fas fa-gas-pump"></i> 附近服务设施</h3>
+                <div class="facilities">
+                    <div class="facility-item">
+                        <i class="fas fa-utensils" style="color: #e74c3c;"></i>
+                        <div class="facility-info">
+                            <div class="facility-name">最近餐馆</div>
+                            <div class="facility-details" id="nearest-restaurant">未计算</div>
+                        </div>
+                    </div>
+                    <div class="facility-item">
+                        <i class="fas fa-gas-pump" style="color: #f39c12;"></i>
+                        <div class="facility-info">
+                            <div class="facility-name">最近加油站</div>
+                            <div class="facility-details" id="nearest-gas-station">未计算</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <div class="footer">
+        <div class="footer-left">
+            <span><i class="fas fa-microchip"></i> 系统运行中</span>
+            <span><i class="fas fa-database"></i> 数据已加载</span>
+            <span><i class="fas fa-bolt"></i> 模拟进行中</span>
+        </div>
+        <div class="footer-right">
+            <span id="current-time">2026-01-16 17:37:00</span>
+            <span>|</span>
+            <span>车载导航系统 v1.0</span>
+        </div>
+    </div>
+
+    <!-- JavaScript库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="graph.js?v=202601161704"></script>
+    <script src="simulation.js?v=202601161704"></script>
+    <script src="ui.js?v=202601161704"></script>
+    <script src="main.js?v=202601161704"></script>
+    <script src="check_errors.js?v=202601161704"></script>
+</body>
+</html>
